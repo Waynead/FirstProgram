@@ -29,11 +29,24 @@ export async function fetchScenes() {
   return data;
 }
 
-export async function createRun(experimentId: string, seed?: number) {
+export async function createRun(
+  experimentId: string,
+  seed?: number,
+  injectedEvents?: Array<{
+    step: number;
+    event: string;
+    type?: string;
+    description?: string;
+    scope?: string;
+    target?: string | null;
+    impact_override?: Record<string, number> | null;
+  }>
+) {
   const { data } = await apiClient.post("/runs", {
     experiment_id: experimentId,
     seed: seed ?? Date.now(),
-    steps: 24
+    steps: 24,
+    injected_events: injectedEvents ?? [],
   });
   return data;
 }
@@ -41,6 +54,24 @@ export async function createRun(experimentId: string, seed?: number) {
 export async function fetchRunSummary(runId: string) {
   const { data } = await apiClient.get(`/runs/${runId}`);
   return data;
+}
+
+export async function injectEvent(
+  runId: string,
+  event: {
+    event: string;
+    type?: string;
+    description?: string;
+    scope?: string;
+    target?: string | null;
+    impact_override?: Record<string, number> | null;
+  }
+) {
+  const { data } = await apiClient.post(`/runs/${runId}/inject`, {
+    step: 0,
+    ...event,
+  });
+  return data as { ok: boolean; message: string };
 }
 
 export async function fetchRunResult(runId: string) {

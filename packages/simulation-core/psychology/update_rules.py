@@ -6,6 +6,10 @@ EVENT_IMPACTS = {
     "counselor_talk": {"mood_valence": 0.10, "stress": -0.12, "self_esteem": 0.09, "support": 0.10, "energy": 0.04, "anxiety": -0.05, "loneliness": -0.04},
     "group_broadcast": {"mood_valence": 0.06, "stress": -0.06, "self_esteem": 0.02, "support": 0.08, "energy": 0.01, "anxiety": -0.02, "loneliness": -0.05},
     "scene_switch": {"mood_valence": 0.02, "stress": -0.04, "self_esteem": 0.0, "support": 0.0, "energy": 0.0, "anxiety": -0.02, "loneliness": -0.01},
+    # Dynamic events (state-triggered)
+    "classroom_tension": {"mood_valence": -0.10, "stress": 0.12, "self_esteem": -0.05, "support": -0.04, "energy": -0.06, "anxiety": 0.10, "loneliness": 0.04},
+    "social_isolation_alert": {"mood_valence": -0.06, "stress": 0.05, "self_esteem": -0.04, "support": -0.06, "energy": -0.02, "anxiety": 0.04, "loneliness": 0.10},
+    "collective_low_mood": {"mood_valence": -0.12, "stress": 0.08, "self_esteem": -0.06, "support": -0.03, "energy": -0.08, "anxiety": 0.06, "loneliness": 0.06},
 }
 
 
@@ -21,7 +25,13 @@ def apply_event_impact(agent, runtime_events: list[dict]) -> None:
     conscientiousness = float(personality.get("conscientiousness", 0.5))
 
     for event in runtime_events:
-        impact = EVENT_IMPACTS.get(event.get("event", event.get("type", "")), {})
+        # External events with target: skip if this agent is not the target
+        event_target = event.get("target")
+        if event_target and event_target != agent.agent_id:
+            continue
+
+        # Use impact_override if present (external injection), otherwise look up table
+        impact = event.get("impact_override") or EVENT_IMPACTS.get(event.get("event", event.get("type", "")), {})
         if not impact:
             continue
 

@@ -5,7 +5,10 @@ import {
   Col,
   Descriptions,
   Empty,
+  Input,
+  InputNumber,
   List,
+  Popconfirm,
   Progress,
   Row,
   Select,
@@ -20,7 +23,7 @@ import {
 } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import ReactECharts from "echarts-for-react";
-import { createRun, fetchExperiments, fetchRunResult, fetchRunSummary, saveLatestRunRecord } from "../../api/platform";
+import { createRun, fetchExperiments, fetchRunResult, fetchRunSummary, injectEvent, saveLatestRunRecord } from "../../api/platform";
 import { LlmProviderPanel } from "../../components/llm/LlmProviderPanel";
 import { PixelReplayCanvas } from "../../components/scene/PixelReplayCanvas";
 import type { MentalLog, ReplayResult } from "../../types/replay";
@@ -65,6 +68,15 @@ export function ExperimentsPage() {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+
+  // Pre-run event injection
+  const [preRunEvents, setPreRunEvents] = useState<Array<{ step: number; event: string; type: string }>>([]);
+  const [newEventStep, setNewEventStep] = useState<number>(0);
+  const [newEventName, setNewEventName] = useState<string>("exam_failure");
+
+  // Live injection (during run)
+  const [liveEventName, setLiveEventName] = useState<string>("counselor_talk");
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchExperiments()
@@ -398,7 +410,12 @@ export function ExperimentsPage() {
     setSelectedAgentId(null);
 
     try {
-      const created = await createRun(experimentId, Date.now());
+      const created = await createRun(
+        experimentId,
+        Date.now(),
+        preRunEvents.map((e) => ({ step: e.step, event: e.event, type: e.type }))
+      );
+      setActiveRunId(created.run_id);
       await waitForRunCompletion(created.run_id, plan);
       saveLatestRunRecord(experimentId, created.run_id);
       const payload = await fetchRunResult(created.run_id);
@@ -416,6 +433,7 @@ export function ExperimentsPage() {
     } finally {
       setLoading(false);
       setRunningId(null);
+      setActiveRunId(null);
     }
   };
 
@@ -483,11 +501,103 @@ export function ExperimentsPage() {
                     </Col>
                   </Row>
 
+                  <Card size="small" title="事件注入（运行前）">
+                    <Space direction="vertical" size="small" style={{ width: "100%" }}>
+                      <Space>
+                        <InputNumber
+                          min={0}
+                          max={23}
+                          value={newEventStep}
+                          onChange={(v) => setNewEventStep(v ?? 0)}
+                          placeholder="Step"
+                          style={{ width: 70 }}
+                        />
+                        <Select
+                          value={newEventName}
+                          onChange={setNewEventName}
+                          style={{ width: 160 }}
+                          options={[
+                            { label: "考试失败", value: "exam_failure" },
+                            { label: "宿舍冲突", value: "dorm_conflict" },
+                            { label: "谣言传播", value: "rumor_spread" },
+                            { label: "朋友安慰", value: "friend_comfort" },
+                            { label: "辅导员谈话", value: "counselor_talk" },
+                            { label: "群体广播", value: "group_broadcast" },
+                          ]}
+                        />
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setPreRunEvents((prev) => [...prev, { step: newEventStep, event: newEventName, type: newEventName }]);
+                          }}
+                        >
+                          添加
+                        </Button>
+                      </Space>
+                      {preRunEvents.length > 0 && (
+                        <List
+                          size="small"
+                          dataSource={preRunEvents}
+                          renderItem={(item, index) => (
+                            <List.Item
+                              actions={[
+                                <Button size="small" type="link" danger onClick={() => setPreRunEvents((prev) => prev.filter((_, i) => i !== index))}>
+                                  删除
+                                </Button>,
+                              ]}
+                            >
+                              <Tag>Step {item.step}</Tag> {item.event}
+                            </List.Item>
+                          )}
+                        />
+                      )}
+                    </Space>
+                  </Card>
+
                   <Card size="small" title="运行控制">
                     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-                      <Button type="primary" loading={loading && runningId === selectedExperiment.id} onClick={() => handleRun(selectedExperiment.id)}>
-                        启动并分析本次实验
-                      </Button>
+                      <Space>
+                        <Button type="primary" loading={loading && runningId === selectedExperiment.id} onClick={() => handleRun(selectedExperiment.id)}>
+                          启动并分析本次实验
+                        </Button>
+                        {preRunEvents.length > 0 && <Tag color="blue">{preRunEvents.length} 个注入事件</Tag>}
+                      </Space>
+
+                      {loading && runningId === selectedExperiment.id && (
+                        <Card size="small" title="实时事件注入（运行中）">
+                          <Space>
+                            <Select
+                              value={liveEventName}
+                              onChange={setLiveEventName}
+                              style={{ width: 140 }}
+                              options={[
+                                { label: "考试失败", value: "exam_failure" },
+                                { label: "宿舍冲突", value: "dorm_conflict" },
+                                { label: "谣言传播", value: "rumor_spread" },
+                                { label: "朋友安慰", value: "friend_comfort" },
+                                { label: "辅导员谈话", value: "counselor_talk" },
+                                { label: "群体广播", value: "group_broadcast" },
+                              ]}
+                            />
+                            <Popconfirm
+                              title={`注入 "${liveEventName}" 到下一步？`}
+                              onConfirm={async () => {
+                                try {
+                                  const res = await injectEvent(activeRunId || "", { event: liveEventName, type: liveEventName });
+                                  if (res.ok) message.success(res.message);
+                                } catch (err: any) {
+                                  message.error(err?.response?.data?.detail || "注入失败");
+                                }
+                              }}
+                              okText="注入"
+                              cancelText="取消"
+                            >
+                              <Button size="small" danger>注入事件</Button>
+                            </Popconfirm>
+                          </Space>
+                        </Card>
+                      )}
+
                       {runningId === selectedExperiment.id || stageLog.length ? (
                         <>
                           <Progress percent={progress} status={runningId === selectedExperiment.id ? "active" : "success"} />
@@ -942,6 +1052,14 @@ function formatEventPlan(experiment: ExperimentOption | null) {
   const plan = experiment?.runtime_event_plan;
   if (Array.isArray(plan) && plan.length) {
     return plan.map((item) => item.event || item.type || "event").join(" / ");
+  }
+  if (plan && typeof plan === "object" && !Array.isArray(plan)) {
+    const fixed = (plan as any).fixed || [];
+    const dynamic = (plan as any).dynamic_rules || [];
+    const fixedNames = fixed.map((item: any) => item.event || item.type || "event");
+    const dynamicNames = dynamic.map((item: any) => item.event || item.id || "event");
+    const all = [...fixedNames, ...dynamicNames];
+    return all.length ? all.join(" / ") : "无显式事件";
   }
   return (experiment?.events || []).join(" / ") || "无显式事件";
 }

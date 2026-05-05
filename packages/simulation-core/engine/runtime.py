@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
+from queue import Empty, Queue
 
 import numpy as np
 import yaml
@@ -37,8 +38,13 @@ class SimulationRuntime:
         self.root = root
         self.config_root = root / "configs"
         self.output_root = root / "data" / "outputs"
+        self._inject_queue: Queue[dict] = Queue()
 
-    def run(self, run_id: str, experiment_id: str, steps: int, seed: int, interventions: list[dict] | None = None) -> dict:
+    def inject_event(self, event: dict) -> None:
+        """Thread-safe: enqueue an event to be consumed at the next step."""
+        self._inject_queue.put(event)
+
+    def run(self, run_id: str, experiment_id: str, steps: int, seed: int, interventions: list[dict] | None = None, injected_events: list[dict] | None = None) -> dict:
         rng = np.random.default_rng(seed)
         experiment = self._load_experiment(experiment_id)
         schedule = get_schedule(experiment.get("day_schedule", "weekday_default"))
@@ -52,6 +58,10 @@ class SimulationRuntime:
         coordinator_interval = experiment.get("coordinator_interval", 5)
         intervention_map = {item.get("checkpoint_id"): item.get("action", "no_intervention") for item in (interventions or [])}
         triggered_checkpoints: set[str] = set()
+
+        # Pre-load externally injected events (from RunCreateRequest)
+        for evt in injected_events or []:
+            self._inject_queue.put(evt)
 
         behavior_logs = []
         dialogue_logs = []
@@ -67,9 +77,10 @@ class SimulationRuntime:
         for step in range(total_steps):
             block = block_for_step(schedule, step)
             scene = scene_manager.scene_for_block(step, block, experiment.get("scene_sequence", []))
-            runtime_events = [self._normalize_runtime_event(event, step, scene["id"]) for event in event_engine.events_for_step(step)]
-            frame_agents = []
             scene_id = scene["id"]
+            runtime_events = [self._normalize_runtime_event(event, step, scene_id) for event in event_engine.events_for_step(step)]
+
+            frame_agents = []
             scene_summary = scene_manager.scene_summary(scene)
             scheduler_trace.append(
                 {
@@ -107,6 +118,26 @@ class SimulationRuntime:
                         content=intervention.get("reason", ""),
                         payload=intervention,
                     )
+
+            # Dynamic events (state-triggered)
+            dynamic_events = event_engine.check_dynamic_events(
+                step=step, agents=agents, current_scene_id=scene_id,
+                interaction_logs=interaction_logs, coordinator_triggered=bool(coordinator_suggestions),
+            )
+            runtime_events.extend(self._normalize_runtime_event(e, step, scene_id) for e in dynamic_events)
+
+            # External injection events (from queue)
+            while True:
+                try:
+                    injected = self._inject_queue.get_nowait()
+                    injected["step"] = step
+                    injected["source"] = "external"
+                    runtime_events.append(self._normalize_runtime_event(injected, step, scene_id))
+                except Empty:
+                    break
+
+            # Update scheduler trace with final runtime_events (including dynamic/injected)
+            scheduler_trace[-1]["runtime_events"] = runtime_events
 
             # Random-order execution: interleaved perceive -> llm_decide -> act
             execution_order = list(rng.permutation(len(agents)))
@@ -225,7 +256,7 @@ class SimulationRuntime:
                 "assessmentCount": len(phq9_assessment_logs),
                 "checkpointCount": len(checkpoint_logs),
                 "sceneSequence": experiment.get("scene_sequence", []),
-                "events": [event.get("event", event.get("type")) for event in experiment.get("runtime_event_plan", [])],
+                "events": _extract_event_names(experiment.get("runtime_event_plan", [])),
             },
             "behavior_logs": behavior_logs,
             "dialogue_logs": dialogue_logs,
@@ -423,6 +454,22 @@ class SimulationRuntime:
         ):
             with (output_dir / f"{name}.json").open("w", encoding="utf-8") as handle:
                 json.dump(result[name], handle, ensure_ascii=False, indent=2)
+
+
+def _extract_event_names(event_plan) -> list[str]:
+    """Extract event names from either list or dict format of runtime_event_plan."""
+    if isinstance(event_plan, dict):
+        names = []
+        for item in event_plan.get("fixed", []):
+            if isinstance(item, dict):
+                names.append(item.get("event", item.get("type", "event")))
+        for item in event_plan.get("dynamic_rules", []):
+            if isinstance(item, dict):
+                names.append(item.get("event", item.get("id", "event")))
+        return names
+    if isinstance(event_plan, list):
+        return [e.get("event", e.get("type", "event")) if isinstance(e, dict) else str(e) for e in event_plan]
+    return []
 
 
 def _sample_background_events(rng: np.random.Generator) -> list[str]:

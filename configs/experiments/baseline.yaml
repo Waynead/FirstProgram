@@ -18,21 +18,56 @@ scene_sequence:
   - class_group
   - dormitory
 runtime_event_plan:
-  - step: 4
-    type: exam_result
-    event: exam_failure
-    description: Morning quiz results are released and trigger academic stress.
-    scope: group
-  - step: 10
-    type: friend_support
-    event: friend_comfort
-    description: A supportive classmate notices emotional strain and offers comfort.
-    scope: local
-  - step: 15
-    type: online_rumor
-    event: rumor_spread
-    description: Negative comments spread in the class group after class.
-    scope: digital
+  fixed:
+    - step: 4
+      type: exam_result
+      event: exam_failure
+      description: Morning quiz results are released and trigger academic stress.
+      scope: group
+    - step: 10
+      type: friend_support
+      event: friend_comfort
+      description: A supportive classmate notices emotional strain and offers comfort.
+      scope: local
+    - step: 15
+      type: online_rumor
+      event: rumor_spread
+      description: Negative comments spread in the class group after class.
+      scope: digital
+  dynamic_rules:
+    - id: classroom_tension
+      description: 班级紧张氛围 - 多人同时处于高压状态
+      condition:
+        metric: agent_stress
+        operator: ">"
+        threshold: 0.72
+        min_count: 3
+        scene: classroom
+      event: classroom_tension
+      type: social
+      scope: group
+      cooldown: 4
+    - id: social_isolation
+      description: 有同学明显孤立
+      condition:
+        metric: agent_loneliness
+        operator: ">"
+        threshold: 0.7
+        min_count: 1
+      event: social_isolation_alert
+      type: social
+      scope: local
+      cooldown: 6
+    - id: collective_low_mood
+      description: 全班情绪低落
+      condition:
+        metric: average_mood
+        operator: "<"
+        threshold: -0.3
+      event: collective_low_mood
+      type: social
+      scope: group
+      cooldown: 8
 checkpoint_rules:
   - type: schedule_boundary
     step: 5

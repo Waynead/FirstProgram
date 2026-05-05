@@ -20,6 +20,7 @@ from app.schemas.run import RunCreateRequest, RunSummary
 RUN_CACHE: dict[str, dict] = {}
 RUN_STATUS: dict[str, dict] = {}
 RUN_LOCK = Lock()
+RUNTIME_INSTANCES: dict[str, SimulationRuntime] = {}  # run_id -> active runtime for live injection
 
 
 def create_run(payload: RunCreateRequest) -> RunSummary:
@@ -53,7 +54,9 @@ def create_run(payload: RunCreateRequest) -> RunSummary:
 
     worker = Thread(
         target=_execute_run,
-        args=(run_id, payload.experiment_id, payload.steps, payload.seed, [item.model_dump() for item in payload.interventions]),
+        args=(run_id, payload.experiment_id, payload.steps, payload.seed,
+              [item.model_dump() for item in payload.interventions],
+              [item.model_dump() for item in payload.injected_events]),
         daemon=True,
     )
     worker.start()
@@ -138,11 +141,18 @@ def get_run_result(run_id: str) -> dict:
     return payload
 
 
-def _execute_run(run_id: str, experiment_id: str, steps: int, seed: int, interventions: list[dict]) -> None:
+def get_runtime(run_id: str) -> SimulationRuntime | None:
+    """Get the active runtime instance for a running simulation (for live event injection)."""
+    return RUNTIME_INSTANCES.get(run_id)
+
+
+def _execute_run(run_id: str, experiment_id: str, steps: int, seed: int,
+                 interventions: list[dict], injected_events: list[dict] | None = None) -> None:
     with RUN_LOCK:
         if run_id in RUN_STATUS:
             RUN_STATUS[run_id]["status"] = "running"
     runtime = SimulationRuntime(root=ROOT)
+    RUNTIME_INSTANCES[run_id] = runtime
     try:
         result = runtime.run(
             run_id=run_id,
@@ -150,6 +160,7 @@ def _execute_run(run_id: str, experiment_id: str, steps: int, seed: int, interve
             steps=steps,
             seed=seed,
             interventions=interventions,
+            injected_events=injected_events,
         )
         with RUN_LOCK:
             RUN_CACHE[run_id] = result
@@ -183,3 +194,5 @@ def _execute_run(run_id: str, experiment_id: str, steps: int, seed: int, interve
                 "summary": existing.get("summary", {}),
                 "error": str(exc),
             }
+    finally:
+        RUNTIME_INSTANCES.pop(run_id, None)

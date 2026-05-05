@@ -18,26 +18,51 @@ scene_sequence:
   - class_group
   - dormitory
 runtime_event_plan:
-  - step: 4
-    type: exam_result
-    event: exam_failure
-    description: Midterm results are released and several students perform poorly.
-    scope: group
-  - step: 8
-    type: dorm_conflict
-    event: dorm_conflict
-    description: Tension rises in the dormitory after a roommate argument.
-    scope: local
-  - step: 14
-    type: online_rumor
-    event: rumor_spread
-    description: Rumor messages spread rapidly in the class group.
-    scope: digital
-  - step: 17
-    type: limited_support
-    event: friend_comfort
-    description: Only a small number of supportive interactions emerge late in the day.
-    scope: local
+  fixed:
+    - step: 4
+      type: exam_result
+      event: exam_failure
+      description: Midterm results are released and several students perform poorly.
+      scope: group
+    - step: 8
+      type: dorm_conflict
+      event: dorm_conflict
+      description: Tension rises in the dormitory after a roommate argument.
+      scope: local
+    - step: 14
+      type: online_rumor
+      event: rumor_spread
+      description: Rumor messages spread rapidly in the class group.
+      scope: digital
+    - step: 17
+      type: limited_support
+      event: friend_comfort
+      description: Only a small number of supportive interactions emerge late in the day.
+      scope: local
+  dynamic_rules:
+    - id: classroom_tension
+      description: 班级紧张氛围
+      condition:
+        metric: agent_stress
+        operator: ">"
+        threshold: 0.72
+        min_count: 3
+        scene: classroom
+      event: classroom_tension
+      type: social
+      scope: group
+      cooldown: 4
+    - id: social_isolation
+      description: 有同学明显孤立
+      condition:
+        metric: agent_loneliness
+        operator: ">"
+        threshold: 0.65
+        min_count: 1
+      event: social_isolation_alert
+      type: social
+      scope: local
+      cooldown: 5
 checkpoint_rules:
   - type: event
     event: exam_failure
