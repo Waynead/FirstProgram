@@ -1,34 +1,39 @@
 # Dependencies
 node_modules/
-.venv/
-*.egg-info/
 
-# Python
-**/__pycache__/
-*.pyc
-*.pyo
-
-# Build outputs
+# Build output
+.next/
+.turbo/
 dist/
+build/
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
 
 # IDE
+.vscode/settings.json
 .idea/
-.vscode/
-*.swp
-*.swo
-
-# Environment / secrets
-.env
-.env.*
-configs/llm/providers.json
-
-# Data outputs
-data/outputs/*
-!data/outputs/2026-04-07-run-001/
-
-# Logs
-*.log
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Cache
+.parcel-cache/
+.cache/
