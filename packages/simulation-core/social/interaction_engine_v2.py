@@ -1,7 +1,17 @@
 from __future__ import annotations
 
-from llm.dialogue_service import DialogueContext, generate_dialogue_result
+import logging
+from typing import Any
 
+from llm.dialogue_service import DialogueContext, generate_dialogue_result
+from llm.llm_decision_service import (
+    build_dialogue_turn_prompt,
+    build_evaluation_prompt,
+    request_dialogue_turn,
+    request_interaction_evaluation,
+)
+
+logger = logging.getLogger(__name__)
 
 EVENT_IMPACT_MAP = {
     "exam_failure": {"mood_valence": -0.08, "stress": 0.10, "support": -0.02, "mode": "pressure"},
@@ -27,6 +37,9 @@ ACTION_TARGETING = {
     "listen": {"count": 1, "prefer_social": False},
     "ask_question": {"count": 1, "prefer_social": False},
 }
+
+# Actions that warrant multi-turn dialogue (real social interaction)
+SOCIAL_ACTIONS = {"comfort", "support_reply", "private_chat", "group_talk", "conflict", "send_message"}
 
 
 def build_interactions(
@@ -59,116 +72,290 @@ def build_interactions(
             continue
 
         for offset, target in enumerate(recipients):
-            deltas = compute_interaction_delta(source, target, current_event)
-            target.update_psychology(
-                mood_valence=deltas["mood_valence"],
-                stress=deltas["stress"],
-                self_esteem=deltas["self_esteem"],
-                support=deltas["support"],
-                energy=deltas["energy"],
-                anxiety=deltas["anxiety"],
-                loneliness=deltas["loneliness"],
-            )
-
-            dialogue_result = build_dialogue_content(
-                scene_id=scene_id,
-                source=source,
-                target=target,
-                mode=deltas["mode"],
-                current_event=current_event,
-                relationship_hint=deltas["relationship_hint"],
-            )
             interaction_id = f"interaction-{step}-{index}-{offset}"
-            content = dialogue_result.reply
+            use_multi_turn = source.action.action_name in SOCIAL_ACTIONS
 
-            interaction_logs.append(
-                {
-                    "id": interaction_id,
-                    "step": step,
-                    "scene_id": scene_id,
-                    "source": source.agent_id,
-                    "target": target.agent_id,
-                    "event": current_event["event"] if current_event else None,
-                    "mode": deltas["mode"],
-                    "content": content,
-                    "observable_behavior": source.action.action_name,
-                    "provider": dialogue_result.provider,
-                    "model": dialogue_result.model,
-                    "generation_mode": dialogue_result.mode,
-                    "used_fallback": dialogue_result.used_fallback,
-                    "cache_hit": dialogue_result.cache_hit,
-                    "elapsed_ms": dialogue_result.elapsed_ms,
-                    "prompt_digest": dialogue_result.prompt_digest,
-                    "impact": {
-                        "mood": round(deltas["mood_valence"] * 10),
-                        "stress": round(deltas["stress"] * 10),
-                        "support": round(deltas["support"] * 10),
-                        "spread": round(deltas["spread_strength"] * 10),
-                        "self_esteem": round(deltas["self_esteem"] * 10),
-                    },
-                }
-            )
+            if use_multi_turn:
+                logs, causes = _build_multi_turn_interaction(
+                    step=step,
+                    scene_id=scene_id,
+                    source=source,
+                    target=target,
+                    interaction_id=interaction_id,
+                    current_event=current_event,
+                )
+            else:
+                logs, causes = _build_single_turn_interaction(
+                    step=step,
+                    scene_id=scene_id,
+                    source=source,
+                    target=target,
+                    interaction_id=interaction_id,
+                    current_event=current_event,
+                )
 
-            source.memory.remember(
-                {
-                    "step": step,
-                    "target": target.agent_id,
-                    "content": content,
-                    "mode": deltas["mode"],
-                    "action": source.action.action_name,
-                },
-                kind="interaction",
-                persistent=deltas["mode"] in {"pressure", "support", "rumor"},
-            )
-            target.memory.remember(
-                {
-                    "step": step,
-                    "source": source.agent_id,
-                    "content": content,
-                    "mode": deltas["mode"],
-                    "action": source.action.action_name,
-                },
-                kind="interaction",
-                persistent=deltas["mode"] in {"pressure", "support", "rumor"},
-            )
+            interaction_logs.extend(logs)
+            causal_chain.extend(causes)
 
-            message_bus.publish_direct(
-                step=step,
-                scene_id=scene_id,
-                sender=source.agent_id,
-                target=target.agent_id,
-                topic="interaction",
-                content=content,
-                payload={"interaction_id": interaction_id, "mode": deltas["mode"], "spread_strength": deltas["spread_strength"]},
-            )
-            message_bus.broadcast(
-                step=step,
-                scene_id=scene_id,
-                sender=source.agent_id,
-                topic="scene_observation",
-                content=f"{source.agent_id}->{target.agent_id}:{deltas['mode']}",
-                payload={"interaction_id": interaction_id, "primary_action": source.action.action_name},
-            )
-
-            cause_refs = [f"state-{step}-{source.agent_id}"]
-            if current_event:
-                cause_refs.insert(0, current_event["id"])
-            causal_chain.append(
-                {
-                    "id": f"cause-{step}-{index}-{offset}",
-                    "step": step,
-                    "scene_id": scene_id,
-                    "cause_refs": cause_refs,
-                    "interaction_id": interaction_id,
-                    "effect_ref": f"state-{step}-{target.agent_id}",
-                    "explanation": (
-                        f"{source.agent_id} used {source.action.action_name} toward {target.agent_id}; "
-                        f"mode={deltas['mode']}, trust={deltas['trust']}, adaptation={deltas['adaptation_factor']}."
-                    ),
-                }
-            )
+            # Publish to message bus
+            if logs:
+                primary = logs[0]
+                message_bus.publish_direct(
+                    step=step,
+                    scene_id=scene_id,
+                    sender=source.agent_id,
+                    target=target.agent_id,
+                    topic="interaction",
+                    content=primary.get("content", ""),
+                    payload={"interaction_id": interaction_id, "mode": primary.get("mode", "peer_sync")},
+                )
+                message_bus.broadcast(
+                    step=step,
+                    scene_id=scene_id,
+                    sender=source.agent_id,
+                    topic="scene_observation",
+                    content=f"{source.agent_id}->{target.agent_id}:{primary.get('mode', 'peer_sync')}",
+                    payload={"interaction_id": interaction_id, "primary_action": source.action.action_name},
+                )
 
     return interaction_logs, causal_chain, intervention_logs
+
+
+def _build_multi_turn_interaction(
+    step: int,
+    scene_id: str,
+    source,
+    target,
+    interaction_id: str,
+    current_event: dict | None,
+) -> tuple[list[dict], list[dict]]:
+    """Build a 2-3 turn dialogue and evaluate impact via LLM."""
+    mode = infer_interaction_mode(source, current_event)
+    trust = _trust_score(source, target)
+    relationship_hint = _relationship_hint(source, target, trust)
+    trigger = (
+        f"{source.action.action_name} action, {current_event['event']}"
+        if current_event
+        else f"{source.action.action_name} action"
+    )
+
+    conversation: list[dict[str, str]] = []
+    turn_roles = [source, target, source]  # A -> B -> A (up to 3 turns)
+    max_turns = 2  # Default 2 turns, expand to 3 if conversation flows naturally
+
+    for turn_idx, speaker in enumerate(turn_roles[:max_turns]):
+        listener = target if speaker == source else source
+        prompt = build_dialogue_turn_prompt(
+            speaker_id=speaker.agent_id,
+            speaker_name=speaker.name,
+            speaker_personality=speaker.personality,
+            speaker_psychology=speaker.psychology.as_dict(),
+            listener_id=listener.agent_id,
+            listener_name=listener.name,
+            scene_id=scene_id,
+            mode=mode,
+            conversation_history=conversation,
+            trigger_description=trigger,
+        )
+        reply = request_dialogue_turn(prompt)
+        if not reply:
+            # Fallback to existing single-turn generation
+            break
+        conversation.append({"speaker": speaker.agent_id, "content": reply})
+
+        # Extend to 3 turns if the last reply invites continuation
+        if turn_idx == 1 and max_turns == 2:
+            if any(kw in reply for kw in ["怎么", "为什么", "怎么办", "真的", "还好吗", "呢"]):
+                max_turns = 3
+
+    if not conversation:
+        # Complete fallback: use existing single-turn
+        return _build_single_turn_interaction(step, scene_id, source, target, interaction_id, current_event)
+
+    # Evaluate interaction impact via LLM
+    eval_prompt = build_evaluation_prompt(
+        conversation=conversation,
+        speaker_id=source.agent_id,
+        speaker_psychology=source.psychology.as_dict(),
+        speaker_personality=source.personality,
+        listener_id=target.agent_id,
+        listener_psychology=target.psychology.as_dict(),
+        listener_personality=target.personality,
+        mode=mode,
+    )
+    evaluation = request_interaction_evaluation(eval_prompt)
+
+    if evaluation:
+        # Apply LLM-evaluated impacts (clamped)
+        spk_impact = evaluation.get("impact_on_speaker", {})
+        lis_impact = evaluation.get("impact_on_listener", {})
+        rel_change = evaluation.get("relationship_change", 0.0)
+        summary = evaluation.get("summary", "")
+
+        source.update_psychology(
+            mood_valence=_clamp_impact(spk_impact.get("mood_valence", 0)),
+            stress=_clamp_impact(spk_impact.get("stress", 0)),
+            self_esteem=_clamp_impact(spk_impact.get("self_esteem", 0)),
+            support=_clamp_impact(spk_impact.get("support", 0)),
+            anxiety=_clamp_impact(spk_impact.get("anxiety", 0)),
+            loneliness=_clamp_impact(spk_impact.get("loneliness", 0)),
+        )
+        target.update_psychology(
+            mood_valence=_clamp_impact(lis_impact.get("mood_valence", 0)),
+            stress=_clamp_impact(lis_impact.get("stress", 0)),
+            self_esteem=_clamp_impact(lis_impact.get("self_esteem", 0)),
+            support=_clamp_impact(lis_impact.get("support", 0)),
+            anxiety=_clamp_impact(lis_impact.get("anxiety", 0)),
+            loneliness=_clamp_impact(lis_impact.get("loneliness", 0)),
+        )
+    else:
+        # Fallback to formula-based impact
+        deltas = compute_interaction_delta(source, target, current_event)
+        target.update_psychology(
+            mood_valence=deltas["mood_valence"], stress=deltas["stress"],
+            self_esteem=deltas["self_esteem"], support=deltas["support"],
+            energy=deltas["energy"], anxiety=deltas["anxiety"], loneliness=deltas["loneliness"],
+        )
+        rel_change = 0.0
+        summary = ""
+
+    # Build interaction logs (one per turn)
+    interaction_logs = []
+    combined_content = " | ".join(f"{t['speaker']}: {t['content']}" for t in conversation)
+    for turn_idx, turn in enumerate(conversation):
+        interaction_logs.append({
+            "id": f"{interaction_id}-turn{turn_idx}",
+            "step": step,
+            "scene_id": scene_id,
+            "source": turn["speaker"],
+            "target": target.agent_id if turn["speaker"] == source.agent_id else source.agent_id,
+            "event": current_event["event"] if current_event else None,
+            "mode": mode,
+            "content": turn["content"],
+            "turn_index": turn_idx,
+            "total_turns": len(conversation),
+            "conversation_id": interaction_id,
+            "observable_behavior": source.action.action_name,
+            "provider": "llm_multi_turn",
+            "model": "",
+            "generation_mode": "batch",
+            "used_fallback": evaluation is None,
+            "cache_hit": False,
+            "elapsed_ms": 0,
+            "prompt_digest": "",
+        })
+
+    # Store full conversation in memories
+    for turn in conversation:
+        speaker_agent = source if turn["speaker"] == source.agent_id else target
+        listener_agent = target if turn["speaker"] == source.agent_id else source
+        speaker_agent.memory.remember(
+            {"step": step, "target": listener_agent.agent_id, "content": turn["content"], "mode": mode},
+            kind="interaction", persistent=mode in {"pressure", "support", "rumor"},
+        )
+        listener_agent.memory.remember(
+            {"step": step, "source": speaker_agent.agent_id, "content": turn["content"], "mode": mode},
+            kind="interaction", persistent=mode in {"pressure", "support", "rumor"},
+        )
+
+    # Causal chain
+    cause_refs = [f"state-{step}-{source.agent_id}"]
+    if current_event:
+        cause_refs.insert(0, current_event["id"])
+    causal_chain = [{
+        "id": f"cause-{interaction_id}",
+        "step": step,
+        "scene_id": scene_id,
+        "cause_refs": cause_refs,
+        "interaction_id": interaction_id,
+        "effect_ref": f"state-{step}-{target.agent_id}",
+        "explanation": (
+            f"{source.agent_id} -> {target.agent_id}: multi-turn {mode} ({len(conversation)} turns). "
+            f"{summary}" if summary else
+            f"{source.agent_id} -> {target.agent_id}: multi-turn {mode} ({len(conversation)} turns)."
+        ),
+    }]
+
+    return interaction_logs, causal_chain
+
+
+def _build_single_turn_interaction(
+    step: int,
+    scene_id: str,
+    source,
+    target,
+    interaction_id: str,
+    current_event: dict | None,
+) -> tuple[list[dict], list[dict]]:
+    """Original single-turn interaction (kept for non-social actions and fallback)."""
+    deltas = compute_interaction_delta(source, target, current_event)
+    target.update_psychology(
+        mood_valence=deltas["mood_valence"], stress=deltas["stress"],
+        self_esteem=deltas["self_esteem"], support=deltas["support"],
+        energy=deltas["energy"], anxiety=deltas["anxiety"], loneliness=deltas["loneliness"],
+    )
+
+    dialogue_result = build_dialogue_content(
+        scene_id=scene_id, source=source, target=target,
+        mode=deltas["mode"], current_event=current_event,
+        relationship_hint=deltas["relationship_hint"],
+    )
+    content = dialogue_result.reply
+
+    interaction_log = {
+        "id": interaction_id,
+        "step": step,
+        "scene_id": scene_id,
+        "source": source.agent_id,
+        "target": target.agent_id,
+        "event": current_event["event"] if current_event else None,
+        "mode": deltas["mode"],
+        "content": content,
+        "observable_behavior": source.action.action_name,
+        "provider": dialogue_result.provider,
+        "model": dialogue_result.model,
+        "generation_mode": dialogue_result.mode,
+        "used_fallback": dialogue_result.used_fallback,
+        "cache_hit": dialogue_result.cache_hit,
+        "elapsed_ms": dialogue_result.elapsed_ms,
+        "prompt_digest": dialogue_result.prompt_digest,
+        "impact": {
+            "mood": round(deltas["mood_valence"] * 10),
+            "stress": round(deltas["stress"] * 10),
+            "support": round(deltas["support"] * 10),
+            "spread": round(deltas["spread_strength"] * 10),
+            "self_esteem": round(deltas["self_esteem"] * 10),
+        },
+    }
+
+    source.memory.remember(
+        {"step": step, "target": target.agent_id, "content": content, "mode": deltas["mode"],
+         "action": source.action.action_name},
+        kind="interaction", persistent=deltas["mode"] in {"pressure", "support", "rumor"},
+    )
+    target.memory.remember(
+        {"step": step, "source": source.agent_id, "content": content, "mode": deltas["mode"],
+         "action": source.action.action_name},
+        kind="interaction", persistent=deltas["mode"] in {"pressure", "support", "rumor"},
+    )
+
+    cause_refs = [f"state-{step}-{source.agent_id}"]
+    if current_event:
+        cause_refs.insert(0, current_event["id"])
+    causal_item = {
+        "id": f"cause-{interaction_id}",
+        "step": step,
+        "scene_id": scene_id,
+        "cause_refs": cause_refs,
+        "interaction_id": interaction_id,
+        "effect_ref": f"state-{step}-{target.agent_id}",
+        "explanation": (
+            f"{source.agent_id} used {source.action.action_name} toward {target.agent_id}; "
+            f"mode={deltas['mode']}, trust={deltas['trust']}, adaptation={deltas['adaptation_factor']}."
+        ),
+    }
+
+    return [interaction_log], [causal_item]
 
 
 def compute_interaction_delta(source, target, current_event: dict | None) -> dict:
@@ -378,3 +565,8 @@ def _cap_unit(value: float) -> float:
 
 def _cap_signed(value: float) -> float:
     return max(-0.25, min(0.25, value))
+
+
+def _clamp_impact(value: float) -> float:
+    """Clamp LLM-evaluated impact to [-0.15, 0.15]."""
+    return max(-0.15, min(0.15, float(value)))

@@ -236,6 +236,73 @@ class Agent:
             f"ext={self.personality.get('extraversion', 0.5):.2f}, neu={self.personality.get('neuroticism', 0.5):.2f}"
         )
 
+    def llm_decide(self, rng: np.random.Generator, visible_agents_info: list[dict] | None = None,
+                   coordinator_suggestion: dict | None = None) -> None:
+        """Make decision via LLM. Falls back to formula-based decide() on failure."""
+        from llm.llm_decision_service import build_decision_prompt, request_agent_decision
+
+        # Collect memory lines
+        memory_lines = []
+        for item in self.memory.short_term_memory[-5:]:
+            content = item.get("content")
+            if content:
+                memory_lines.append(content)
+            event = item.get("event")
+            if event:
+                memory_lines.append(f"[事件] {event}")
+            thought = item.get("internal_thought")
+            if thought:
+                memory_lines.append(f"[内心] {thought}")
+
+        # Build inbox messages (filter for suggestions and interactions)
+        inbox_messages = [
+            msg for msg in self.perception.inbox
+            if msg.get("topic") in {"interaction", "suggestion", "coordinator_intervention"}
+        ]
+
+        prompt = build_decision_prompt(
+            agent_id=self.agent_id,
+            name=self.name,
+            personality=self.personality,
+            psychology=self.psychology.as_dict(),
+            background_events=self.background_life_events,
+            scene_id=self.perception.scene_id,
+            time_label=self.perception.time_label,
+            allowed_actions=self.perception.allowed_actions,
+            visible_agents_info=visible_agents_info or [],
+            memory_lines=memory_lines,
+            inbox_messages=inbox_messages,
+            current_goal=self.perception.current_goal,
+            coordinator_suggestion=coordinator_suggestion,
+        )
+
+        result = request_agent_decision(prompt)
+
+        if result and result.get("action") in set(self.perception.allowed_actions):
+            selected_action = result["action"]
+            target = result.get("target")
+            reason = result.get("reason", "")
+            internal_thought = result.get("internal_thought", "")
+
+            self.decision.goal = self.perception.current_goal
+            self.decision.current_plan = f"{self.perception.schedule_block}:{selected_action}"
+            self.decision.selected_action = selected_action
+            self.decision.selected_target = target
+            self.decision.reasoning = reason
+
+            # Store internal thought in memory for future decisions
+            if internal_thought:
+                self.memory.remember(
+                    {"step": -1, "internal_thought": internal_thought, "action": selected_action},
+                    kind="interaction",
+                    persistent=False,
+                )
+        else:
+            # Fallback to formula-based decision
+            self.decide(rng)
+            if result is None:
+                self.decision.reasoning = f"[LLM fallback] {self.decision.reasoning}"
+
     def commit_action(self, payload: dict[str, Any] | None = None) -> None:
         self.action = ActionState(
             action_name=self.decision.selected_action,

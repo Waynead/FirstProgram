@@ -8,6 +8,7 @@ import numpy as np
 import yaml
 
 from agents.agent import Agent, PsychologicalState
+from agents.coordinator import CoordinatorAgent
 from events.message_bus import MessageBus
 from events.trigger_engine import EventTriggerEngine
 from schedules.day_schedule import block_for_step, get_schedule
@@ -47,6 +48,8 @@ class SimulationRuntime:
         event_engine = EventTriggerEngine(experiment.get("runtime_event_plan") or experiment.get("events", []))
         message_bus = MessageBus()
         agents = self._build_agents(experiment.get("agent_count", 8), rng)
+        coordinator = CoordinatorAgent(role="class_monitor")
+        coordinator_interval = experiment.get("coordinator_interval", 5)
         intervention_map = {item.get("checkpoint_id"): item.get("action", "no_intervention") for item in (interventions or [])}
         triggered_checkpoints: set[str] = set()
 
@@ -89,8 +92,29 @@ class SimulationRuntime:
             if block.checkpoint_tag and step == block.start_step and block.checkpoint_tag in experiment.get("assessment_checkpoints", []):
                 phq9_assessment_logs.extend(self._run_assessment_batch(step, block.checkpoint_tag, agents))
 
-            for agent in agents:
+            # Coordinator intervention (every N steps)
+            coordinator_suggestions = {}
+            if step % coordinator_interval == 0:
+                coordinator.observe(agents)
+                intervention = coordinator.decide_intervention(step, scene_id)
+                if intervention:
+                    target_agent_id = intervention.get("target")
+                    if target_agent_id:
+                        coordinator_suggestions[target_agent_id] = intervention
+                    message_bus.broadcast(
+                        step=step, scene_id=scene_id, sender="coordinator",
+                        topic="coordinator_intervention",
+                        content=intervention.get("reason", ""),
+                        payload=intervention,
+                    )
+
+            # Random-order execution: interleaved perceive -> llm_decide -> act
+            execution_order = list(rng.permutation(len(agents)))
+            for idx in execution_order:
+                agent = agents[idx]
                 visible_agents = [item.agent_id for item in agents if item.agent_id != agent.agent_id]
+                # Build visible agents info for LLM decision prompt
+                visible_agents_info = self._build_visible_agents_info(agents, agent)
                 inbox = message_bus.consume_for_agent(scene_id, agent.agent_id)
                 expected_actions = _expected_actions_for(agent, block, runtime_events)
                 agent.perceive(
@@ -105,8 +129,20 @@ class SimulationRuntime:
                     current_goal=block.default_goal,
                 )
                 agent.remember_state(step)
-                agent.decide(rng)
+                # Use LLM-driven decision (falls back to formula on failure)
+                agent.llm_decide(
+                    rng,
+                    visible_agents_info=visible_agents_info,
+                    coordinator_suggestion=coordinator_suggestions.get(agent.agent_id),
+                )
                 agent.commit_action()
+                # Broadcast this agent's action so later agents can perceive it
+                action = scene_manager.select_action(scene, agent)
+                message_bus.broadcast(
+                    step=step, scene_id=scene_id, sender=agent.agent_id,
+                    topic="action", content=f"{agent.agent_id} performs {action}",
+                    payload={"reasoning": agent.decision.reasoning, "goal": agent.decision.goal},
+                )
 
             step_interactions, step_causal_chain, step_interventions = build_interactions(
                 step=step,
@@ -136,14 +172,6 @@ class SimulationRuntime:
                     )
                 )
                 frame_agents.append(build_agent_pose(scene, agent, action, len(frame_agents), step))
-                message_bus.broadcast(
-                    step=step,
-                    scene_id=scene_id,
-                    sender=agent.agent_id,
-                    topic="action",
-                    content=f"{agent.agent_id} performs {action}",
-                    payload={"reasoning": agent.decision.reasoning, "goal": agent.decision.goal},
-                )
 
             step_checkpoint_logs, intervention_events = self._evaluate_checkpoints(
                 step=step,
@@ -264,6 +292,34 @@ class SimulationRuntime:
             agent.run_phq9_assessment(step=0, checkpoint="bootstrap")
             agents.append(agent)
         return agents
+
+    @staticmethod
+    def _build_visible_agents_info(all_agents: list[Agent], current_agent: Agent) -> list[dict]:
+        """Build visible agents info for LLM decision prompt."""
+        info = []
+        for agent in all_agents:
+            if agent.agent_id == current_agent.agent_id:
+                continue
+            # Describe how this agent appears to the current agent
+            ps = agent.psychology
+            if ps.stress > 0.7:
+                appearance = "看起来压力很大"
+            elif ps.mood_valence < -0.3:
+                appearance = "看起来情绪低落"
+            elif ps.energy < 0.3:
+                appearance = "看起来很疲惫"
+            elif ps.mood_valence > 0.2:
+                appearance = "看起来心情不错"
+            elif ps.loneliness > 0.6:
+                appearance = "看起来有些孤单"
+            else:
+                appearance = "状态正常"
+            info.append({
+                "agent_id": agent.agent_id,
+                "name": agent.name,
+                "appearance": appearance,
+            })
+        return info
 
     def _normalize_runtime_event(self, event: dict, step: int, scene_id: str) -> dict:
         event_name = event.get("event") or event.get("type") or "runtime_event"
