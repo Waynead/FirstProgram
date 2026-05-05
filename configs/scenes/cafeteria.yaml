@@ -1,0 +1,27 @@
+id: cafeteria
+name: 食堂
+category: physical
+description: 用于排队、进食、短时社交与日常支持互动观察。
+capacity: 60
+grid_width: 18
+grid_height: 12
+palette: cafeteria
+zones:
+  - id: queue
+    label: 排队区
+    x: 3
+    y: 4
+  - id: tables
+    label: 用餐区
+    x: 9
+    y: 5
+  - id: window
+    label: 打饭窗口
+    x: 13
+    y: 2
+allowed_actions:
+  - line_up
+  - eat
+  - sit_chat
+  - observe
+  - leave

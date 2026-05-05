@@ -1,0 +1,27 @@
+id: class_group
+name: 班级群
+category: digital
+description: 用于线上交流、消息传播、支持回复与负性舆论扩散。
+capacity: 100
+grid_width: 18
+grid_height: 12
+palette: digital
+zones:
+  - id: topic
+    label: 话题区
+    x: 6
+    y: 2
+  - id: message_flow
+    label: 消息流
+    x: 3
+    y: 5
+  - id: notice
+    label: 通知栏
+    x: 13
+    y: 2
+allowed_actions:
+  - read_message
+  - send_message
+  - support_reply
+  - rumor_reply
+  - lurk

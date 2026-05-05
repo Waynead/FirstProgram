@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="980" viewBox="0 0 1400 980">
+  <defs>
+    <style>
+      .title { font: 700 28px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .label { font: 600 20px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .text { font: 15px 'Microsoft YaHei', sans-serif; fill: #334155; }
+      .box { rx: 16; ry: 16; stroke-width: 2.2; }
+      .arrow { stroke: #475569; stroke-width: 2.8; fill: none; marker-end: url(#arrow3); }
+    </style>
+    <marker id="arrow3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="980" fill="#f8fafc"/>
+  <text x="700" y="48" text-anchor="middle" class="title">行为决策流程图</text>
+
+  <rect x="120" y="110" width="240" height="120" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="240" y="155" text-anchor="middle" class="label">1. 场景感知</text>
+  <text x="150" y="192" class="text">读取场景、事件、可见角色</text>
+
+  <rect x="430" y="110" width="240" height="120" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="550" y="155" text-anchor="middle" class="label">2. 消息接收</text>
+  <text x="460" y="192" class="text">读取 inbox 与场景广播</text>
+
+  <rect x="740" y="110" width="240" height="120" class="box" fill="#ecfccb" stroke="#65a30d"/>
+  <text x="860" y="155" text-anchor="middle" class="label">3. 记忆更新</text>
+  <text x="770" y="192" class="text">短期记忆 / 长期记忆写入</text>
+
+  <rect x="1050" y="110" width="230" height="120" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="1165" y="155" text-anchor="middle" class="label">4. 心理状态刷新</text>
+  <text x="1080" y="192" class="text">情绪、压力、PHQ-9 更新</text>
+
+  <rect x="150" y="360" width="280" height="150" class="box" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="290" y="402" text-anchor="middle" class="label">5. 候选动作生成</text>
+  <text x="180" y="440" class="text">根据场景 allowed_actions</text>
+  <text x="180" y="470" class="text">生成可执行动作集合</text>
+
+  <rect x="520" y="360" width="320" height="170" class="box" fill="#fae8ff" stroke="#9333ea"/>
+  <text x="680" y="402" text-anchor="middle" class="label">6. 决策推理</text>
+  <text x="550" y="440" class="text">综合考虑：</text>
+  <text x="550" y="470" class="text">• stress / support / energy</text>
+  <text x="550" y="500" class="text">• 当前事件与最近记忆</text>
+  <text x="550" y="530" class="text">• inbox 消息与目标对象</text>
+
+  <rect x="930" y="360" width="260" height="150" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="1060" y="402" text-anchor="middle" class="label">7. 动作确定</text>
+  <text x="960" y="440" class="text">输出 goal / plan / action</text>
+  <text x="960" y="470" class="text">必要时确定 target_id</text>
+
+  <rect x="250" y="670" width="300" height="160" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="400" y="712" text-anchor="middle" class="label">8. 语言生成</text>
+  <text x="280" y="750" class="text">将场景、状态、记忆</text>
+  <text x="280" y="780" class="text">组织成 Prompt 调用 LLM</text>
+  <text x="280" y="810" class="text">或使用本地规则回退</text>
+
+  <rect x="650" y="670" width="260" height="160" class="box" fill="#ecfccb" stroke="#65a30d"/>
+  <text x="780" y="712" text-anchor="middle" class="label">9. 多智能体交互</text>
+  <text x="680" y="750" class="text">广播行为结果</text>
+  <text x="680" y="780" class="text">更新目标对象心理状态</text>
+  <text x="680" y="810" class="text">记录因果链</text>
+
+  <rect x="1010" y="670" width="250" height="160" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="1135" y="712" text-anchor="middle" class="label">10. 结果输出</text>
+  <text x="1040" y="750" class="text">写入行为日志 / 对话日志</text>
+  <text x="1040" y="780" class="text">心理状态日志 / 回放帧</text>
+
+  <line x1="360" y1="170" x2="430" y2="170" class="arrow"/>
+  <line x1="670" y1="170" x2="740" y2="170" class="arrow"/>
+  <line x1="980" y1="170" x2="1050" y2="170" class="arrow"/>
+  <line x1="1165" y1="230" x2="1165" y2="300" class="arrow"/>
+  <line x1="1165" y1="300" x2="290" y2="300" class="arrow"/>
+  <line x1="290" y1="300" x2="290" y2="360" class="arrow"/>
+  <line x1="430" y1="435" x2="520" y2="435" class="arrow"/>
+  <line x1="840" y1="445" x2="930" y2="445" class="arrow"/>
+  <line x1="1060" y1="510" x2="1060" y2="590" class="arrow"/>
+  <line x1="1060" y1="590" x2="400" y2="590" class="arrow"/>
+  <line x1="400" y1="590" x2="400" y2="670" class="arrow"/>
+  <line x1="550" y1="750" x2="650" y2="750" class="arrow"/>
+  <line x1="910" y1="750" x2="1010" y2="750" class="arrow"/>
+</svg>

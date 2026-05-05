@@ -1,0 +1,32 @@
+id: classroom
+name: 教室
+category: physical
+description: 用于课堂听讲、课堂互动、学业压力暴露与短时情绪观察。
+capacity: 40
+grid_width: 20
+grid_height: 12
+palette: classroom
+zones:
+  - id: blackboard
+    label: 黑板
+    x: 8
+    y: 1
+  - id: desks
+    label: 课桌区
+    x: 4
+    y: 4
+  - id: aisle
+    label: 过道
+    x: 10
+    y: 5
+  - id: backdoor
+    label: 后门
+    x: 17
+    y: 10
+allowed_actions:
+  - attend_class
+  - listen
+  - ask_question
+  - whisper
+  - observe
+  - withdraw

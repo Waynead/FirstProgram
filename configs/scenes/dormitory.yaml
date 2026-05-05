@@ -1,0 +1,28 @@
+id: dormitory
+name: 宿舍
+category: physical
+description: 用于休息、私下交流、宿舍冲突、同伴支持与情绪恢复。
+capacity: 8
+grid_width: 16
+grid_height: 12
+palette: dormitory
+zones:
+  - id: beds
+    label: 床位区
+    x: 2
+    y: 3
+  - id: desk
+    label: 书桌区
+    x: 10
+    y: 4
+  - id: door
+    label: 宿舍门
+    x: 13
+    y: 10
+allowed_actions:
+  - rest
+  - private_chat
+  - withdraw
+  - conflict
+  - comfort
+  - study

@@ -1,0 +1,29 @@
+{
+  "active_provider_id": "deepseek-v4",
+  "providers": [
+    {
+      "id": "xiaomi-mimo",
+      "label": "Xiaomi MiMo",
+      "provider_type": "Xiaomi MiMo",
+      "base_url": "https://token-plan-cn.xiaomimimo.com/v1",
+      "model": "mimo-v2.5-pro",
+      "api_key": "YOUR_API_KEY_HERE",
+      "batch_enabled": true,
+      "interactive_enabled": true,
+      "created_at": "2026-05-03T15:24:40.117020",
+      "updated_at": "2026-05-03T15:24:40.117020"
+    },
+    {
+      "id": "deepseek-v4",
+      "label": "DeepSeek V4",
+      "provider_type": "deepseek",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-v4-pro",
+      "api_key": "YOUR_API_KEY_HERE",
+      "batch_enabled": true,
+      "interactive_enabled": true,
+      "created_at": "2026-05-03T15:53:58.909578",
+      "updated_at": "2026-05-03T15:53:58.909578"
+    }
+  ]
+}

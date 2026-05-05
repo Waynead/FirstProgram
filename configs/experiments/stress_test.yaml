@@ -1,0 +1,65 @@
+id: stress_test
+name: 压力冲击实验
+description: 提高考试失败、宿舍冲突和谣言传播强度，观察高脆弱性个体的风险积累与干预效果。
+mode: long_day
+agent_count: 10
+time_step_minutes: 15
+day_schedule: weekday_default
+assessment_checkpoints:
+  - morning_baseline
+  - midday_followup
+  - evening_followup
+scene_sequence:
+  - dormitory
+  - classroom
+  - cafeteria
+  - classroom
+  - courtyard
+  - class_group
+  - dormitory
+runtime_event_plan:
+  - step: 4
+    type: exam_result
+    event: exam_failure
+    description: Midterm results are released and several students perform poorly.
+    scope: group
+  - step: 8
+    type: dorm_conflict
+    event: dorm_conflict
+    description: Tension rises in the dormitory after a roommate argument.
+    scope: local
+  - step: 14
+    type: online_rumor
+    event: rumor_spread
+    description: Rumor messages spread rapidly in the class group.
+    scope: digital
+  - step: 17
+    type: limited_support
+    event: friend_comfort
+    description: Only a small number of supportive interactions emerge late in the day.
+    scope: local
+checkpoint_rules:
+  - type: event
+    event: exam_failure
+    step: 4
+    reason: Exam failure event completed
+    interventions:
+      - no_intervention
+      - friend_support
+      - counselor_talk
+  - type: event
+    event: dorm_conflict
+    step: 8
+    reason: Dorm conflict escalated
+    interventions:
+      - no_intervention
+      - scene_switch
+      - counselor_talk
+  - type: threshold
+    metric: phq9_score
+    threshold: 15
+    reason: At least one student exceeded the PHQ-9 medium-high risk threshold
+    interventions:
+      - no_intervention
+      - friend_support
+      - group_broadcast

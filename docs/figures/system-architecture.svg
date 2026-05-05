@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 30px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .h2 { font: 700 22px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .text { font: 16px 'Microsoft YaHei', sans-serif; fill: #334155; }
+      .small { font: 14px 'Microsoft YaHei', sans-serif; fill: #475569; }
+      .box { rx: 18; ry: 18; stroke-width: 2.5; }
+      .subbox { rx: 14; ry: 14; stroke-width: 2; }
+      .arrow { stroke: #475569; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .hint { fill: #64748b; font: 13px 'Microsoft YaHei', sans-serif; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1400" height="920"/>
+  <text x="700" y="48" text-anchor="middle" class="title">系统总体架构图</text>
+
+  <!-- top -->
+  <rect x="470" y="90" width="460" height="120" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="700" y="130" text-anchor="middle" class="h2">前端可视化网站</text>
+  <text x="520" y="168" class="text">实验配置、实时交互、像素回放、图表分析、日志查看</text>
+
+  <!-- api -->
+  <rect x="470" y="270" width="460" height="120" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="700" y="310" text-anchor="middle" class="h2">后端 API 服务</text>
+  <text x="525" y="348" class="text">实验创建、结果查询、对话接口、配置读取、统一封装</text>
+
+  <!-- middle row -->
+  <rect x="90" y="470" width="300" height="220" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="240" y="512" text-anchor="middle" class="h2">配置管理层</text>
+  <text x="125" y="555" class="text">• 场景配置</text>
+  <text x="125" y="588" class="text">• 事件配置</text>
+  <text x="125" y="621" class="text">• 实验配置</text>
+  <text x="125" y="654" class="text">• Prompt 配置</text>
+
+  <rect x="450" y="450" width="500" height="260" class="box" fill="#ecfccb" stroke="#65a30d"/>
+  <text x="700" y="492" text-anchor="middle" class="h2">多智能体仿真引擎</text>
+
+  <rect x="490" y="530" width="130" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="555" y="565" text-anchor="middle" class="text">场景管理</text>
+
+  <rect x="635" y="530" width="130" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="700" y="565" text-anchor="middle" class="text">智能体管理</text>
+
+  <rect x="780" y="530" width="130" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="845" y="565" text-anchor="middle" class="text">事件注入</text>
+
+  <rect x="520" y="620" width="160" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="600" y="655" text-anchor="middle" class="text">心理状态更新</text>
+
+  <rect x="700" y="620" width="160" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="780" y="655" text-anchor="middle" class="text">行为决策</text>
+
+  <rect x="880" y="620" width="40" height="58" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="50" height="58" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="40" height="58" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="880" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="880" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="870" y="620" width="0" height="0" fill="none" stroke="none"/>
+  <rect x="860" y="620" width="40" height="58" class="subbox" fill="#f7fee7" stroke="#84cc16"/>
+  <text x="880" y="655" text-anchor="middle" class="text">消息广播</text>
+
+  <rect x="1010" y="470" width="300" height="220" class="box" fill="#fae8ff" stroke="#9333ea"/>
+  <text x="1160" y="512" text-anchor="middle" class="h2">模型服务层</text>
+  <text x="1045" y="555" class="text">• Qwen / OpenAI 兼容接口</text>
+  <text x="1045" y="588" class="text">• 对话生成与上下文注入</text>
+  <text x="1045" y="621" class="text">• 本地回退回复机制</text>
+
+  <!-- bottom -->
+  <rect x="470" y="780" width="460" height="110" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="700" y="820" text-anchor="middle" class="h2">结构化结果输出</text>
+  <text x="520" y="858" class="text">行为日志、对话日志、心理日志、因果链、回放帧、关系网络快照</text>
+
+  <!-- arrows -->
+  <line x1="700" y1="210" x2="700" y2="270" class="arrow"/>
+  <line x1="700" y1="390" x2="700" y2="450" class="arrow"/>
+
+  <path d="M560 390 L560 440 L240 440 L240 470" class="arrow"/>
+  <path d="M840 390 L840 440 L1160 440 L1160 470" class="arrow"/>
+
+  <path d="M390 580 L450 580" class="arrow"/>
+  <path d="M1010 580 L950 580" class="arrow"/>
+
+  <line x1="700" y1="710" x2="700" y2="780" class="arrow"/>
+
+  <!-- side notes -->
+  <text x="245" y="720" text-anchor="middle" class="hint">为仿真引擎提供规则与参数</text>
+  <text x="1160" y="720" text-anchor="middle" class="hint">为实时对话与语言生成提供支持</text>
+  <text x="700" y="910" text-anchor="middle" class="small">采用“前端展示—后端接口—仿真引擎”主链路，配置与模型分别从两侧支撑，最终统一输出结构化结果</text>
+</svg>

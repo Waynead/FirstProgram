@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1450" height="960" viewBox="0 0 1450 960">
+  <defs>
+    <style>
+      .title { font: 700 28px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .label { font: 600 20px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .text { font: 15px 'Microsoft YaHei', sans-serif; fill: #334155; }
+      .note { font: 14px 'Microsoft YaHei', sans-serif; fill: #475569; }
+      .box { rx: 16; ry: 16; stroke-width: 2.2; }
+      .arrow { stroke: #475569; stroke-width: 2.8; fill: none; marker-end: url(#arrow4); }
+      .dash { stroke-dasharray: 9 7; }
+    </style>
+    <marker id="arrow4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1450" height="960" fill="#f8fafc"/>
+  <text x="725" y="52" text-anchor="middle" class="title">多智能体消息广播与调度示意图</text>
+
+  <rect x="565" y="100" width="320" height="108" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="725" y="142" text-anchor="middle" class="label">仿真调度器（Scheduler）</text>
+  <text x="725" y="176" text-anchor="middle" class="text">推进时间步、切换场景、激活智能体</text>
+
+  <rect x="485" y="265" width="480" height="124" class="box" fill="#ecfccb" stroke="#65a30d"/>
+  <text x="725" y="308" text-anchor="middle" class="label">消息总线（Message Bus）</text>
+  <text x="725" y="343" text-anchor="middle" class="text">支持场景广播、定向消息、动作快照和阶段通知</text>
+
+  <rect x="110" y="500" width="250" height="182" class="box" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="235" y="542" text-anchor="middle" class="label">智能体 A</text>
+  <text x="145" y="578" class="text">• 感知当前场景</text>
+  <text x="145" y="608" class="text">• 读取 inbox 消息</text>
+  <text x="145" y="638" class="text">• 输出行为与对话</text>
+
+  <rect x="410" y="500" width="250" height="182" class="box" fill="#fae8ff" stroke="#9333ea"/>
+  <text x="535" y="542" text-anchor="middle" class="label">智能体 B</text>
+  <text x="445" y="578" class="text">• 接收定向交互</text>
+  <text x="445" y="608" class="text">• 更新记忆与心理</text>
+  <text x="445" y="638" class="text">• 生成响应动作</text>
+
+  <rect x="790" y="500" width="250" height="182" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="915" y="542" text-anchor="middle" class="label">智能体 C</text>
+  <text x="825" y="578" class="text">• 接收场景广播</text>
+  <text x="825" y="608" class="text">• 感知他人行为</text>
+  <text x="825" y="638" class="text">• 调整后续决策</text>
+
+  <rect x="1090" y="500" width="250" height="182" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="1215" y="542" text-anchor="middle" class="label">智能体 D</text>
+  <text x="1125" y="578" class="text">• 写入行为结果</text>
+  <text x="1125" y="608" class="text">• 影响社交关系</text>
+  <text x="1125" y="638" class="text">• 参与全局回放</text>
+
+  <rect x="515" y="778" width="420" height="114" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="725" y="820" text-anchor="middle" class="label">结构化结果输出</text>
+  <text x="725" y="854" text-anchor="middle" class="text">行为日志、对话日志、心理日志、因果链、回放帧</text>
+
+  <line x1="725" y1="208" x2="725" y2="265" class="arrow"/>
+
+  <line x1="565" y1="389" x2="235" y2="500" class="arrow"/>
+  <line x1="635" y1="389" x2="535" y2="500" class="arrow"/>
+  <line x1="815" y1="389" x2="915" y2="500" class="arrow"/>
+  <line x1="885" y1="389" x2="1215" y2="500" class="arrow"/>
+
+  <line x1="235" y1="682" x2="235" y2="730" class="arrow"/>
+  <line x1="535" y1="682" x2="535" y2="730" class="arrow"/>
+  <line x1="915" y1="682" x2="915" y2="730" class="arrow"/>
+  <line x1="1215" y1="682" x2="1215" y2="730" class="arrow"/>
+  <line x1="235" y1="730" x2="1215" y2="730" class="arrow dash"/>
+  <line x1="725" y1="730" x2="725" y2="778" class="arrow"/>
+
+  <text x="725" y="418" text-anchor="middle" class="note">消息总线统一承接调度指令，并向场景内智能体分发消息</text>
+  <text x="725" y="756" text-anchor="middle" class="note">各智能体将交互结果、心理变化和行为日志回传至统一输出层</text>
+</svg>

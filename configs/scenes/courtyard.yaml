@@ -1,0 +1,27 @@
+id: courtyard
+name: 操场
+category: physical
+description: 用于散步、运动、群体交谈、独处和晚间放松观察。
+capacity: 80
+grid_width: 20
+grid_height: 12
+palette: courtyard
+zones:
+  - id: track
+    label: 跑道
+    x: 4
+    y: 3
+  - id: seats
+    label: 看台
+    x: 13
+    y: 2
+  - id: lawn
+    label: 草地区
+    x: 8
+    y: 7
+allowed_actions:
+  - walk
+  - exercise
+  - sit_alone
+  - group_talk
+  - relax

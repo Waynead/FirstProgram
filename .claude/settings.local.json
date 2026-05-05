@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python test_api.py)",
+      "Bash(python \"test_api.py\")",
+      "Bash(python -c \"print\\('hello'\\)\")",
+      "Bash(py --version)",
+      "Bash(/c/Users/lc/AppData/Local/Programs/Python/Python3*/python.exe --version)",
+      "Read(//c/Users/lc/AppData/Local/Programs/**)",
+      "Read(//c/Program Files/**)",
+      "Bash(conda --version)",
+      "Bash(conda info *)",
+      "Bash(F:/download/conda/envs/agents/python.exe test_api.py)",
+      "Bash(F:/download/conda/envs/agents/python.exe test_api_fix.py)",
+      "Bash(F:/download/conda/envs/agents/python.exe test_llm.py)",
+      "Bash(F:/download/conda/envs/agents/python.exe test_sim.py)",
+      "Bash(F:/download/conda/envs/agents/python.exe test_sim_mimo.py)",
+      "Bash(git --version)",
+      "Bash(git config *)",
+      "Bash(git init *)",
+      "Bash(git status *)",
+      "Bash(git add *)"
+    ]
+  }
+}

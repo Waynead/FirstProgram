@@ -1,0 +1,7 @@
+role: student
+agent_count: 6
+defaults:
+  age_group: adolescent
+  gender_distribution:
+    male: 0.5
+    female: 0.5

@@ -1,0 +1,51 @@
+id: baseline
+name: 基线实验
+description: 按完整白天日程推进，观察常规学业压力、线上传播与同伴支持下的心理状态演化。
+mode: long_day
+agent_count: 8
+time_step_minutes: 15
+day_schedule: weekday_default
+assessment_checkpoints:
+  - morning_baseline
+  - midday_followup
+  - evening_followup
+scene_sequence:
+  - dormitory
+  - classroom
+  - cafeteria
+  - classroom
+  - courtyard
+  - class_group
+  - dormitory
+runtime_event_plan:
+  - step: 4
+    type: exam_result
+    event: exam_failure
+    description: Morning quiz results are released and trigger academic stress.
+    scope: group
+  - step: 10
+    type: friend_support
+    event: friend_comfort
+    description: A supportive classmate notices emotional strain and offers comfort.
+    scope: local
+  - step: 15
+    type: online_rumor
+    event: rumor_spread
+    description: Negative comments spread in the class group after class.
+    scope: digital
+checkpoint_rules:
+  - type: schedule_boundary
+    step: 5
+    reason: Morning class finished
+    interventions:
+      - no_intervention
+      - friend_support
+      - counselor_talk
+  - type: event
+    event: rumor_spread
+    step: 15
+    reason: Online rumor reached the class group
+    interventions:
+      - no_intervention
+      - group_broadcast
+      - counselor_talk

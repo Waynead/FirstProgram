@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="960" viewBox="0 0 1400 960">
+  <defs>
+    <style>
+      .title { font: 700 28px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .label { font: 600 20px 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .text { font: 15px 'Microsoft YaHei', sans-serif; fill: #334155; }
+      .box { rx: 16; ry: 16; stroke-width: 2.2; }
+      .arrow { stroke: #475569; stroke-width: 2.8; fill: none; marker-end: url(#arrow2); }
+    </style>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="960" fill="#f8fafc"/>
+  <text x="700" y="50" text-anchor="middle" class="title">PHQ-9 指标结构图</text>
+
+  <rect x="80" y="110" width="280" height="220" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="220" y="150" text-anchor="middle" class="label">基础心理状态变量</text>
+  <text x="110" y="190" class="text">• mood（情绪）</text>
+  <text x="110" y="220" class="text">• stress（压力）</text>
+  <text x="110" y="250" class="text">• support（支持感）</text>
+  <text x="110" y="280" class="text">• energy（精力）</text>
+  <text x="110" y="310" class="text">• anxiety / loneliness</text>
+
+  <rect x="430" y="110" width="280" height="220" class="box" fill="#ecfccb" stroke="#65a30d"/>
+  <text x="570" y="150" text-anchor="middle" class="label">影响因素</text>
+  <text x="460" y="190" class="text">• 考试压力事件</text>
+  <text x="460" y="220" class="text">• 谣言传播 / 网络负面信息</text>
+  <text x="460" y="250" class="text">• 同伴支持与正向互动</text>
+  <text x="460" y="280" class="text">• 韧性 / 敏感性差异</text>
+  <text x="460" y="310" class="text">• 时间回归与恢复机制</text>
+
+  <rect x="780" y="90" width="540" height="320" class="box" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="1050" y="128" text-anchor="middle" class="label">PHQ-9 九维症状条目</text>
+  <text x="820" y="175" class="text">1. 兴趣减退（interest_loss）</text>
+  <text x="820" y="205" class="text">2. 情绪低落（depressed_mood）</text>
+  <text x="820" y="235" class="text">3. 睡眠问题（sleep_problem）</text>
+  <text x="820" y="265" class="text">4. 疲惫乏力（fatigue）</text>
+  <text x="820" y="295" class="text">5. 食欲改变（appetite_change）</text>
+  <text x="820" y="325" class="text">6. 自我否定（low_self_worth）</text>
+  <text x="1080" y="175" class="text">7. 注意力困难（concentration_issue）</text>
+  <text x="1080" y="205" class="text">8. 动作迟缓/烦躁（psychomotor_change）</text>
+  <text x="1080" y="235" class="text">9. 消极伤害风险（self_harm_risk）</text>
+  <text x="840" y="375" class="text">每个条目按 0~3 分刻画症状严重程度</text>
+
+  <rect x="220" y="500" width="330" height="170" class="box" fill="#fae8ff" stroke="#9333ea"/>
+  <text x="385" y="540" text-anchor="middle" class="label">分项更新机制</text>
+  <text x="250" y="580" class="text">• 根据当前心理状态映射九维条目</text>
+  <text x="250" y="610" class="text">• 引入事件偏置与支持缓冲</text>
+  <text x="250" y="640" class="text">• 与上一时刻分项结果平滑融合</text>
+
+  <rect x="650" y="500" width="240" height="170" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="770" y="540" text-anchor="middle" class="label">总分计算</text>
+  <text x="690" y="590" class="text">PHQ-9 总分 =</text>
+  <text x="690" y="620" class="text">9 个症状条目分数求和</text>
+  <text x="690" y="650" class="text">范围：0 ~ 27</text>
+
+  <rect x="980" y="500" width="270" height="250" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="1115" y="540" text-anchor="middle" class="label">严重度分级</text>
+  <text x="1015" y="585" class="text">0 ~ 4：minimal（轻微）</text>
+  <text x="1015" y="620" class="text">5 ~ 9：mild（轻度）</text>
+  <text x="1015" y="655" class="text">10 ~ 14：moderate（中度）</text>
+  <text x="1015" y="690" class="text">15 ~ 19：moderately severe</text>
+  <text x="1015" y="725" class="text">20 ~ 27：severe（重度）</text>
+
+  <line x1="360" y1="220" x2="430" y2="220" class="arrow"/>
+  <line x1="710" y1="220" x2="780" y2="220" class="arrow"/>
+  <line x1="1050" y1="410" x2="1050" y2="470" class="arrow"/>
+  <line x1="1050" y1="470" x2="550" y2="470" class="arrow"/>
+  <line x1="550" y1="470" x2="550" y2="555" class="arrow"/>
+  <line x1="550" y1="585" x2="650" y2="585" class="arrow"/>
+  <line x1="890" y1="585" x2="980" y2="585" class="arrow"/>
+
+  <text x="700" y="850" text-anchor="middle" class="text">该结构体现了“基础心理状态变量 → PHQ-9 分项画像 → 总分与严重度”的完整量化链路</text>
+</svg>
